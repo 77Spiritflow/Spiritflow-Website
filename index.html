@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Spiritflow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    * { font-family: 'Inter', -apple-system, 'PingFang SC', sans-serif; }
+    .font-display { font-family: 'Playfair Display', serif; }
+
+    /* ═══ Dark Theme (default) ═══ */
+    :root {
+      --bg: #131110; --bg2: #1a1714; --bg3: #211e1a; --bg4: #2a2520;
+      --card: rgba(33,30,26,0.78); --card-solid: #231f1b;
+      --card-hover: #2d2822; --input-bg: rgba(0,0,0,0.25);
+      --border: rgba(200,169,110,0.12); --border-strong: rgba(200,169,110,0.25);
+      --t1: #f0ebe5; --t2: #b5b0a8; --t3: #7a756e; --t4: #4a4540;
+      --accent: #c8a96e; --accent-hover: #b8944f;
+      --accent-bg: rgba(200,169,110,0.1); --accent-bg2: rgba(200,169,110,0.18);
+      --danger: #e57373;
+      --overlay: rgba(19,17,16,0.8);
+    }
+    body { background: var(--bg); color: var(--t1); -webkit-font-smoothing: antialiased; }
+
+    /* ═══ Light Theme ═══ */
+    [data-theme="light"] {
+      --bg: #f0f4f8; --bg2: #ffffff; --bg3: #e8edf2; --bg4: #dde3eb;
+      --card: rgba(255,255,255,0.72); --card-solid: #ffffff;
+      --card-hover: #f0f2f5; --input-bg: rgba(0,0,0,0.04);
+      --border: rgba(59,130,246,0.1); --border-strong: rgba(59,130,246,0.22);
+      --t1: #1e293b; --t2: #475569; --t3: #94a3b8; --t4: #cbd5e1;
+      --accent: #3b82f6; --accent-hover: #2563eb;
+      --accent-bg: rgba(59,130,246,0.08); --accent-bg2: rgba(59,130,246,0.15);
+      --danger: #ef4444;
+      --overlay: rgba(240,244,248,0.5);
+    }
+
+    .glass { background: var(--card); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--border); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .tab-page { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .slide-up { animation: slideUp 0.3s ease; }
+
+    .t-all { transition: all 0.25s cubic-bezier(0.4,0,0.2,1); }
+    input:focus, textarea:focus, select:focus { outline: none; }
+
+    .pb-nav { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* Theme transition */
+    .theme-transition,
+    .theme-transition *,
+    .theme-transition *::before,
+    .theme-transition *::after {
+      transition: background-color 0.4s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
+    }
+
+    /* Theme toggle icon spin */
+    @keyframes themeSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(0.6); opacity: 0.4; }
+      100% { transform: rotate(360deg) scale(1); opacity: 1; }
+    }
+    .theme-spin { animation: themeSpin 0.5s ease; }
+
+    /* Post images grid */
+    .post-imgs { display: grid; gap: 3px; border-radius: 12px; overflow: hidden; margin-top: 12px; }
+    .post-imgs.g1 { grid-template-columns: 1fr; }
+    .post-imgs.g2 { grid-template-columns: 1fr 1fr; }
+    .post-imgs.g3 { grid-template-columns: 1fr 1fr 1fr; }
+    .post-imgs img { width: 100%; height: 180px; object-fit: cover; }
+    .post-imgs.g1 img { max-height: 300px; height: auto; }
+
+    /* Post menu */
+    .post-menu-wrap { position: relative; }
+    .post-menu-btn { opacity: 0.35; }
+    .post-card:hover .post-menu-btn { opacity: 0.8; }
+    .post-menu-btn:hover { opacity: 1 !important; }
+    .post-menu-drop {
+      position: absolute; right: 0; top: 100%; margin-top: 4px;
+      min-width: 135px; z-index: 20;
+    }
+    .post-menu-drop button:hover { background: var(--accent-bg); }
+
+    /* Upload preview grid */
+    .upload-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .upload-grid .thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+    .upload-grid .thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Toast */
+    .toast { animation: toastIn 0.3s ease, toastOut 0.3s ease 2.2s forwards; }
+    @keyframes toastIn { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes toastOut { from { opacity:1; } to { opacity:0; transform:translateY(-10px); } }
+
+    /* Pin badge */
+    .pin-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10px; padding: 1px 7px; border-radius: 6px;
+      background: var(--accent-bg); color: var(--accent);
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body data-theme="dark">
+
+  <!-- ═══ Background Layer ═══ -->
+  <div id="bg-layer" class="fixed inset-0 -z-20 bg-cover bg-center bg-no-repeat t-all" style="background-color:var(--bg);"></div>
+  <div id="bg-overlay" class="fixed inset-0 -z-10 t-all" style="background:transparent;"></div>
+
+  <!-- ═══ Toast Container ═══ -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2"></div>
+
+  <!-- ═══ Theme Toggle FAB ═══ -->
+  <button onclick="toggleTheme()" class="fixed top-4 left-4 z-40 w-10 h-10 rounded-full glass flex items-center justify-center shadow-lg t-all hover:scale-110 active:scale-95" title="切换主题">
+    <i id="theme-icon" class="fa-solid fa-sun text-sm" style="color:var(--accent);"></i>
+  </button>
+
+  <!-- ═══ Wallpaper FAB ═══ -->
+  <button onclick="document.getElementById('bg-upload').click()" class="fixed top-4 right-4 z-40 w-10 h-10 rounded-full glass flex items-center justify-center shadow-lg t-all hover:scale-105" style="color:var(--t3);" title="换壁纸">
+    <i class="fa-solid fa-image text-sm"></i>
+  </button>
+  <input type="file" id="bg-upload" accept="image/*" class="hidden" onchange="handleBgUpload(event)">
+
+  <!-- ═══ Main Content ═══ -->
+  <main class="pb-nav max-w-lg mx-auto px-4 pt-6">
+
+    <!-- ═══ TAB 1: ABOUT ═══ -->
+    <div id="page-about" class="tab-page">
+      <div class="flex flex-col items-center mb-8">
+        <div class="relative group cursor-pointer mb-4" onclick="document.getElementById('avatar-upload').click()">
+          <div id="avatar-display" class="w-24 h-24 rounded-full overflow-hidden shadow-lg flex items-center justify-center text-3xl t-all" style="background:var(--bg4);color:var(--t4);">
+            <i class="fa-regular fa-user"></i>
+          </div>
+          <div class="absolute inset-0 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 t-all" style="background:rgba(0,0,0,0.35);">
+            <i class="fa-solid fa-camera text-sm"></i>
+          </div>
+        </div>
+        <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+        <h1 class="font-display text-2xl font-semibold tracking-tight" style="color:var(--t1);">About Me</h1>
+        <p class="text-sm mt-1 tracking-widest uppercase" style="color:var(--t3);">Personal User Manual</p>
+      </div>
+      <div class="glass rounded-2xl p-5 shadow-lg">
+        <div id="about-fields"></div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 2: PROJECTS ═══ -->
+    <div id="page-projects" class="tab-page hidden">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h1 class="font-display text-2xl font-semibold tracking-tight" style="color:var(--t1);">Projects</h1>
+          <p class="text-sm mt-1 tracking-widest uppercase" style="color:var(--t3);">Selected Work</p>
+        </div>
+        <button onclick="openProjectModal()" class="w-10 h-10 rounded-full glass flex items-center justify-center t-all hover:scale-105" style="color:var(--accent);" title="添加项目">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+      </div>
+      <div id="projects-container" class="space-y-4"></div>
+    </div>
+
+    <!-- ═══ TAB 3: SOCIAL ═══ -->
+    <div id="page-social" class="tab-page hidden">
+      <div class="glass rounded-2xl overflow-hidden shadow-lg mb-6">
+        <div class="h-28 relative" style="background:linear-gradient(135deg,var(--bg4),var(--bg));">
+          <div id="social-cover" class="absolute inset-0 bg-cover bg-center cursor-pointer opacity-80 hover:opacity-100 t-all" onclick="document.getElementById('cover-upload').click()"></div>
+        </div>
+        <div class="px-5 pb-5 -mt-10 relative">
+          <div class="flex items-end gap-4 mb-3">
+            <div id="social-avatar" class="w-16 h-16 rounded-full border-4 overflow-hidden flex items-center justify-center shadow-md flex-shrink-0" style="border-color:var(--card-solid);background:var(--bg4);color:var(--t4);">
+              <i class="fa-regular fa-user text-lg"></i>
+            </div>
+            <div class="pb-1">
+              <h2 id="social-name" class="font-semibold" style="color:var(--t1);">Spiritflow</h2>
+              <p class="text-xs" style="color:var(--t3);">@spiritflow</p>
+            </div>
+          </div>
+          <p id="social-bio" class="text-sm" style="color:var(--t2);">✨ 记录设计、项目和一些思考</p>
+        </div>
+      </div>
+      <input type="file" id="cover-upload" accept="image/*" class="hidden" onchange="handleCoverUpload(event)">
+      <div class="flex gap-2 mb-4 overflow-x-auto no-scrollbar pb-1 items-center" id="post-categories"></div>
+      <div id="posts-feed" class="space-y-4"></div>
+      <button onclick="openPostModal()" class="fixed bottom-24 right-6 z-30 w-14 h-14 rounded-full text-white shadow-xl flex items-center justify-center t-all hover:scale-105 active:scale-95" style="background:var(--accent);">
+        <i class="fa-solid fa-plus text-lg"></i>
+      </button>
+    </div>
+
+    <!-- ═══ TAB 4: FOCUS ═══ -->
+    <div id="page-focus" class="tab-page hidden">
+      <div class="mb-6">
+        <h1 class="font-display text-2xl font-semibold tracking-tight" style="color:var(--t1);">Focus</h1>
+        <p class="text-sm mt-1 tracking-widest uppercase" style="color:var(--t3);">我关注于 & 正在进行</p>
+      </div>
+      <div class="glass rounded-2xl overflow-hidden shadow-lg mb-6">
+        <div class="px-5 py-3 flex items-center justify-between" style="border-bottom:1px solid var(--border);">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-eye text-xs" style="color:var(--accent);"></i>
+            <span class="font-semibold text-sm" style="color:var(--t1);">我关注于</span>
+          </div>
+          <button onclick="addFocusItem('focus')" class="text-xs px-2 py-1 rounded-lg t-all" style="color:var(--accent);background:var(--accent-bg);" title="添加">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+        <div id="focus-list"></div>
+      </div>
+      <div class="glass rounded-2xl overflow-hidden shadow-lg">
+        <div class="px-5 py-3 flex items-center justify-between" style="border-bottom:1px solid var(--border);">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-xs" style="color:var(--accent);"></i>
+            <span class="font-semibold text-sm" style="color:var(--t1);">我正在进行</span>
+          </div>
+          <button onclick="addFocusItem('ongoing')" class="text-xs px-2 py-1 rounded-lg t-all" style="color:var(--accent);background:var(--accent-bg);" title="添加">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+        <div id="ongoing-list"></div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 5: TOOLKIT ═══ -->
+    <div id="page-toolkit" class="tab-page hidden">
+      <div class="mb-6">
+        <h1 class="font-display text-2xl font-semibold tracking-tight" style="color:var(--t1);">Toolkit</h1>
+        <p class="text-sm mt-1 tracking-widest uppercase" style="color:var(--t3);">我的工具与方法</p>
+      </div>
+      <div id="toolkit-container" class="space-y-4"></div>
+    </div>
+  </main>
+
+  <!-- ═══ Auth Modal ═══ -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0" style="background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);" onclick="closeAuthModal()"></div>
+    <div class="absolute bottom-0 left-0 right-0 rounded-t-3xl p-6 max-w-lg mx-auto slide-up" style="background:var(--card-solid);border-top:1px solid var(--border);">
+      <div class="text-center mb-5">
+        <div class="w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center" style="background:var(--accent-bg);">
+          <i class="fa-solid fa-lock" style="color:var(--accent);"></i>
+        </div>
+        <p class="font-semibold" style="color:var(--t1);">需要管理密码</p>
+        <p class="text-xs mt-1" style="color:var(--t3);">编辑内容前需要验证身份</p>
+      </div>
+      <input id="auth-password" type="password" placeholder="输入密码" class="w-full rounded-xl px-4 py-3 text-sm mb-2" style="background:var(--input-bg);color:var(--t1);border:1px solid var(--border);" onkeydown="if(event.key==='Enter')verifyPassword()">
+      <div id="auth-error" class="text-xs mb-3 hidden px-1" style="color:var(--danger);"><i class="fa-solid fa-circle-exclamation"></i> 密码错误，请重试</div>
+      <div class="flex gap-3">
+        <button onclick="closeAuthModal()" class="flex-1 py-2.5 rounded-xl text-sm font-medium t-all" style="background:var(--bg4);color:var(--t3);">取消</button>
+        <button onclick="verifyPassword()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white t-all" style="background:var(--accent);">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Delete Confirm Modal ═══ -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0" style="background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);" onclick="closeDeleteModal()"></div>
+    <div class="absolute bottom-0 left-0 right-0 rounded-t-3xl p-6 max-w-lg mx-auto slide-up" style="background:var(--card-solid);border-top:1px solid var(--border);">
+      <div class="text-center mb-5">
+        <div class="w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center" style="background:rgba(239,68,68,0.1);">
+          <i class="fa-solid fa-trash" style="color:var(--danger);"></i>
+        </div>
+        <p class="font-semibold" style="color:var(--t1);">确定删除这条帖子吗？</p>
+        <p class="text-xs mt-1" style="color:var(--t3);">删除后无法恢复</p>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl text-sm font-medium t-all" style="background:var(--bg4);color:var(--t3);">取消</button>
+        <button onclick="confirmDeletePost()" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white t-all" style="background:var(--danger);">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Post Modal ═══ -->
+  <div id="post-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 t-all" style="background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);" onclick="closePostModal()"></div>
+    <div class="absolute bottom-0 left-0 right-0 rounded-t-3xl p-6 max-w-lg mx-auto slide-up" style="background:var(--card-solid);border-top:1px solid var(--border);max-height:85vh;overflow-y:auto;">
+      <div class="flex items-center justify-between mb-4">
+        <button onclick="closePostModal()" style="color:var(--t3);"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <span class="font-semibold" style="color:var(--t1);" id="post-modal-title">New Post</span>
+        <button id="post-submit-btn" onclick="publishPost()" class="text-sm font-semibold text-white px-4 py-1.5 rounded-full t-all" style="background:var(--accent);">Post</button>
+      </div>
+      <textarea id="post-text" class="w-full h-32 bg-transparent resize-none text-sm leading-relaxed" style="color:var(--t1);" placeholder="What's on your mind?"></textarea>
+      <div class="flex items-center justify-between mt-3 pt-3" style="border-top:1px solid var(--border);">
+        <div class="flex items-center gap-3">
+          <label class="cursor-pointer" style="color:var(--t3);">
+            <i class="fa-regular fa-image"></i>
+            <input type="file" id="post-image-upload" accept="image/*" multiple class="hidden" onchange="handlePostImageUpload(event)">
+          </label>
+          <span id="post-img-counter" class="text-xs" style="color:var(--t4);">0/9</span>
+        </div>
+        <select id="post-category" class="text-sm bg-transparent" style="color:var(--t3);border:none;"></select>
+      </div>
+      <div id="post-images-preview" class="upload-grid mt-3 hidden"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Project Modal ═══ -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 t-all" style="background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);" onclick="closeProjectModal()"></div>
+    <div class="absolute bottom-0 left-0 right-0 rounded-t-3xl p-6 max-w-lg mx-auto slide-up" style="background:var(--card-solid);border-top:1px solid var(--border);max-height:85vh;overflow-y:auto;">
+      <div class="flex items-center justify-between mb-4">
+        <button onclick="closeProjectModal()" style="color:var(--t3);"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <span class="font-semibold" style="color:var(--t1);">添加项目</span>
+        <button onclick="publishProject()" class="text-sm font-semibold text-white px-4 py-1.5 rounded-full t-all" style="background:var(--accent);">Save</button>
+      </div>
+      <div class="space-y-3">
+        <input id="proj-name" type="text" placeholder="项目名称" class="w-full rounded-xl px-4 py-3 text-sm" style="background:var(--input-bg);color:var(--t1);border:1px solid var(--border);">
+        <input id="proj-link" type="text" placeholder="项目链接 (https://...)" class="w-full rounded-xl px-4 py-3 text-sm" style="background:var(--input-bg);color:var(--t1);border:1px solid var(--border);">
+        <textarea id="proj-desc" placeholder="一句话描述" class="w-full rounded-xl px-4 py-3 text-sm resize-none h-20" style="background:var(--input-bg);color:var(--t1);border:1px solid var(--border);"></textarea>
+        <input id="proj-tags" type="text" placeholder="标签（用逗号分隔，如：网页设计,Notion）" class="w-full rounded-xl px-4 py-3 text-sm" style="background:var(--input-bg);color:var(--t1);border:1px solid var(--border);">
+        <label class="flex items-center gap-2 px-4 py-3 rounded-xl cursor-pointer" style="background:var(--input-bg);border:1px solid var(--border);">
+          <i class="fa-regular fa-image text-sm" style="color:var(--t3);"></i>
+          <span class="text-sm" style="color:var(--t3);">上传封面图片</span>
+          <input type="file" id="proj-cover-upload" accept="image/*" class="hidden" onchange="handleProjCoverUpload(event)">
+        </label>
+        <div id="proj-cover-preview" class="hidden rounded-xl overflow-hidden relative">
+          <img id="proj-preview-img" class="w-full max-h-40 object-cover">
+          <button onclick="removeProjCover()" class="absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center text-white text-xs" style="background:rgba(0,0,0,0.5);">×</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Focus Modal ═══ -->
+  <div id="focus-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0" style="background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);" onclick="closeFocusModal()"></div>
+    <div class="absolute bottom-0 left-0 right-0 rounded-t-3xl p-6 max-w-lg mx-auto slide-up" style="background:var(--card-solid);border-top:1px solid var(--border);">
+      <div class="flex items-center justify-between mb-4">
+        <button onclick="closeFocusModal()" style="color:var(--t3);"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <span class="font-semibold" style="color:var(--t1);" id="focus-modal-title">添加</span>
+        <button onclick="saveFocusItem()" class="text-sm font-semibold text-white px-4 py-1.5 rounded-full t-all" style="background:var(--accent);">Save</button>
+      </div>
+      <input id="focus-item-input" type="text" placeholder="写点什么..." class="w-full rounded-xl px-4 py-3 text-sm" style="background:var(--input-bg);color:var(--t1);border:1px solid var(--border);" onkeydown="if(event.key==='Enter')saveFocusItem()">
+    </div>
+  </div>
+
+  <!-- ═══ Bottom Navigation ═══ -->
+  <nav class="fixed bottom-3 left-3 right-3 z-30 max-w-lg mx-auto">
+    <div class="glass rounded-2xl shadow-xl px-2 py-2 flex justify-around items-center">
+      <button onclick="switchTab('about')" class="tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl t-all" data-tab="about">
+        <i class="fa-regular fa-user text-lg"></i><span class="text-[10px] font-medium">About</span>
+      </button>
+      <button onclick="switchTab('projects')" class="tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl t-all" data-tab="projects">
+        <i class="fa-regular fa-folder-open text-lg"></i><span class="text-[10px] font-medium">Works</span>
+      </button>
+      <button onclick="switchTab('social')" class="tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl t-all" data-tab="social">
+        <i class="fa-regular fa-comment-dots text-lg"></i><span class="text-[10px] font-medium">Social</span>
+      </button>
+      <button onclick="switchTab('focus')" class="tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl t-all" data-tab="focus">
+        <i class="fa-regular fa-compass text-lg"></i><span class="text-[10px] font-medium">Focus</span>
+      </button>
+      <button onclick="switchTab('toolkit')" class="tab-btn flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl t-all" data-tab="toolkit">
+        <i class="fa-solid fa-screwdriver-wrench text-lg"></i><span class="text-[10px] font-medium">Toolkit</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!--               JAVASCRIPT                -->
+  <!-- ═══════════════════════════════════════ -->
+  <script>
+    /* ═══════════ DEFAULT STATE ═══════════ */
+    var DEFAULT_STATE = {
+      currentTheme: 'dark',
+      about: {
+        avatar_dark: '', avatar_light: '',
+        nickname: 'Spiritflow',
+        tagline: '大二在读 · 把复杂想法变成好用的网页和App',
+        mbti: 'INTJ / INFJ', zodiac: '',
+        careerGoal: 'PM / UX Designer',
+        hobbies: 'UX设计 · 前端开发 · 写故事 · 看剧',
+        favoriteColor: '暗棕灰 + 金色', favoriteDrink: '奶茶',
+        contact: '',
+      },
+      projects: [
+        { id: 1, name: 'Notion 虚拟展览馆', desc: '画廊风格的个人空间，展示 Notion 静态页面设计作品', tags: ['Notion', '网页设计', 'GitHub部署'], link: 'https://77spiritflow.github.io/Notion-Exhibition-Hall/', cover: 'https://cdn.jsdelivr.net/gh/Spiritflow222/Mypicture/img1/notion.png' },
+        { id: 2, name: 'The First Knight', desc: '游戏化任务管理 App · 从概念到代码到APK，全部独立完成', tags: ['产品设计', 'AI协作开发', '离线APK'], link: 'https://the-first-knight-case-study.pages.dev/', cover: 'https://cdn.jsdelivr.net/gh/Spiritflow222/Mypicture/img1/The-First-Knight.png' },
+      ],
+      posts: [],
+      postCategories: ['Daily', 'Thoughts', 'Creative'],
+      backgroundImage_dark: '', backgroundImage_light: '',
+      coverImage_dark: '', coverImage_light: '',
+      focusItems: ['用户体验研究 · 用户旅程与心智模型', '信息架构设计 · 让复杂变简单', 'AI协作开发 · 用AI把想法变成产品', '独立部署 · GitHub Pages / Cloudflare'],
+      ongoingItems: ['Kingdom 网页 v2.0 全面重构', 'Career OS 原型设计', '校内一体化服务平台 Figma 原型', '小红书账号运营与内容创作'],
+      toolkitSections: {
+        '设计工具': { icon: 'fa-solid fa-pen-nib', items: ['Figma — 原型 & 交互设计', 'Notion — 信息架构 & 文档', 'Canva — 快速视觉设计', 'ProcessOn — 流程图 & 思维导图'] },
+        '开发工具': { icon: 'fa-solid fa-code', items: ['VS Code + AI — 协作编码', 'GitHub — 代码托管 & 部署', 'Supabase — 云数据库', 'Cloudflare Pages — 网页托管'] },
+        'AI 工具箱': { icon: 'fa-solid fa-robot', items: ['DeepSeek — 深度分析与研判', '豆包 — 文档迭代 & 方案修改', 'Gemini — 视觉方案参考', 'ChatGPT — 通用对话 & 灵感'] },
+        '学习方法': { icon: 'fa-solid fa-graduation-cap', items: ['以做代学 — 用真实项目驱动技能习得', '课程拓展 — 每个课堂作业都变成作品集项目', 'AI学习法 — 用AI精读专业书籍并实践', '输出倒逼输入 — 小红书记录 + 网页沉淀'] },
+      },
+    };
+
+    /* ═══════════ STATE ═══════════ */
+    var state = {};
+    var currentTab = 'about';
+    var currentTheme = 'dark';
+    var currentFilter = 'All';
+    var isAdmin = false;
+    var adminPassword = '';
+    var pendingAction = null;
+    var editingPostId = null;
+    var deletingPostId = null;
+    var tempPostExistingImages = [];
+    var tempPostImageFiles = [];
+    var tempProjCover = '';
+    var tempProjCoverFile = null;
+    var focusModalType = 'focus';
+
+    /* ═══════════ SUPABASE ═══════════ */
+    var SUPABASE_URL = 'https://cfggpjreebosdiukyzcx.supabase.co';
+    var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmZ2dwanJlZWJvc2RpdWt5emN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwNTY4OTUsImV4cCI6MjEwMjYzMjg5NX0.-AVNLNNa6GZflO6sWB4l4g4hpxjaeMCiddUKPWSiM1A';
+    var sb = null;
+    try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch(e) { console.warn('Supabase init failed:', e); }
+
+    /* ═══════════ UTILITY ═══════════ */
+    function deepMerge(target, source) {
+      for (var key in source) {
+        if (!source.hasOwnProperty(key)) continue;
+        if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key]) && target[key] && typeof target[key] === 'object') {
+          deepMerge(target[key], source[key]);
+        } else {
+          target[key] = source[key];
+        }
+      }
+      return target;
+    }
+
+    function showToast(msg, type) {
+      var c = document.getElementById('toast-container');
+      var t = document.createElement('div');
+      t.className = 'toast glass rounded-xl px-4 py-2 text-sm shadow-lg';
+      var icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+      var colors = { success: 'var(--accent)', error: 'var(--danger)', info: 'var(--t2)' };
+      t.style.color = colors[type] || colors.info;
+      t.innerHTML = '<i class="fa-solid ' + (icons[type] || icons.info) + ' mr-2"></i>' + msg;
+      c.appendChild(t);
+      setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 2600);
+    }
+
+    function escapeHtml(text) { var d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+
+    /* ═══════════ CLOUD SYNC ═══════════ */
+    async function loadFromCloud() {
+      if (!sb) return false;
+      try {
+        var result = await sb.from('spiritflow_data').select('data').eq('id', 'main');
+        var rows = result.data;
+        if (rows && rows.length > 0 && rows[0].data) {
+          state = deepMerge(structuredClone(DEFAULT_STATE), rows[0].data);
+          return true;
+        }
+      } catch(e) { console.warn('Cloud load failed:', e); }
+      return false;
+    }
+
+    async function saveToCloud() {
+      if (!sb || !adminPassword) return;
+      try {
+        var r = await sb.rpc('save_spiritflow_data', { p_password: adminPassword, p_data: state });
+        if (r.error) throw r.error;
+        showToast('已同步', 'success');
+      } catch(e) { console.warn('Cloud save failed:', e); showToast('保存失败', 'error'); }
+    }
+
+    function saveState() { saveToCloud(); }
+
+    /* ═══════════ AUTH ═══════════ */
+    function restoreSession() {
+      if (sessionStorage.getItem('sf_auth') === '1') { isAdmin = true; adminPassword = sessionStorage.getItem('sf_pw') || ''; }
+    }
+
+    function requireAuth(cb) {
+      if (isAdmin) { cb(); return; }
+      pendingAction = cb;
+      document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('auth-password').value = '';
+      document.getElementById('auth-error').classList.add('hidden');
+      setTimeout(function() { document.getElementById('auth-password').focus(); }, 100);
+    }
+
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); pendingAction = null; }
+
+    async function verifyPassword() {
+      var pw = document.getElementById('auth-password').value;
+      if (!pw) return;
+      try {
+        var r = await sb.rpc('verify_password', { p_password: pw });
+        if (r.error) throw r.error;
+        if (r.data === true) {
+          isAdmin = true; adminPassword = pw;
+          sessionStorage.setItem('sf_auth', '1'); sessionStorage.setItem('sf_pw', pw);
+          closeAuthModal(); showToast('验证成功', 'success');
+          if (pendingAction) { var a = pendingAction; pendingAction = null; a(); }
+        } else { document.getElementById('auth-error').classList.remove('hidden'); }
+      } catch(e) { document.getElementById('auth-error').classList.remove('hidden'); }
+    }
+
+    /* ═══════════ IMAGE UPLOAD → STORAGE ═══════════ */
+    async function uploadImageToStorage(file, folder) {
+      var ext = (file.name || 'image.png').split('.').pop() || 'png';
+      var fileName = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      var path = folder + '/' + fileName;
+      var r = await sb.storage.from('spiritflow-uploads').upload(path, file);
+      if (r.error) throw r.error;
+      var urlR = sb.storage.from('spiritflow-uploads').getPublicUrl(r.data.path);
+      return urlR.data.publicUrl;
+    }
+
+    /* ═══════════ THEME ═══════════ */
+    function toggleTheme() {
+      var icon = document.getElementById('theme-icon');
+      icon.classList.add('theme-spin');
+      setTimeout(function() { icon.classList.remove('theme-spin'); }, 500);
+
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', currentTheme);
+      updateThemeIcon();
+      applyBackground();
+      applyCover();
+      renderAbout();
+      updateSocialProfile();
+
+      if (isAdmin) { state.currentTheme = currentTheme; saveState(); }
+      else { sessionStorage.setItem('sf_theme', currentTheme); }
+    }
+
+    function updateThemeIcon() {
+      document.getElementById('theme-icon').className = currentTheme === 'dark' ? 'fa-solid fa-sun text-sm' : 'fa-solid fa-moon text-sm';
+    }
+
+    /* ═══════════ TAB SWITCHING ═══════════ */
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-page').forEach(function(p) { p.classList.add('hidden'); });
+      document.getElementById('page-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(function(btn) {
+        var active = btn.dataset.tab === tab;
+        btn.style.color = active ? 'var(--accent)' : 'var(--t3)';
+        btn.style.background = active ? 'var(--accent-bg)' : 'transparent';
+      });
+      currentTab = tab;
+    }
+
+    /* ═══════════ ABOUT ═══════════ */
+    var ABOUT_FIELDS = [
+      { key: 'nickname', label: '昵称', icon: 'fa-solid fa-signature' },
+      { key: 'tagline', label: '一句话', icon: 'fa-solid fa-quote-left' },
+      { key: 'mbti', label: 'MBTI', icon: 'fa-solid fa-brain' },
+      { key: 'zodiac', label: '星座', icon: 'fa-solid fa-star' },
+      { key: 'careerGoal', label: '职业目标', icon: 'fa-solid fa-briefcase' },
+      { key: 'hobbies', label: '兴趣爱好', icon: 'fa-solid fa-heart' },
+      { key: 'favoriteColor', label: '喜欢的颜色', icon: 'fa-solid fa-palette' },
+      { key: 'favoriteDrink', label: '喜欢的饮料', icon: 'fa-solid fa-mug-hot' },
+      { key: 'contact', label: '联系方式', icon: 'fa-solid fa-envelope' },
+    ];
+
+    function renderAbout() {
+      var c = document.getElementById('about-fields');
+      var avatarKey = currentTheme === 'dark' ? 'avatar_dark' : 'avatar_light';
+      c.innerHTML = ABOUT_FIELDS.map(function(f, i) {
+        var val = state.about[f.key] || '点击编辑';
+        var valColor = state.about[f.key] ? 'var(--t1)' : 'var(--t4)';
+        var display = val;
+        if (f.key === 'contact' && state.about.contact && state.about.contact.indexOf('@') !== -1) {
+          display = '<a href="mailto:' + state.about.contact + '" style="color:var(--accent);text-decoration:none;" onclick="event.stopPropagation()">' + escapeHtml(val) + '</a>';
+        } else {
+          display = escapeHtml(val);
+        }
+        return '<div class="flex items-center gap-3 py-3" style="' + (i < ABOUT_FIELDS.length - 1 ? 'border-bottom:1px solid var(--border);' : '') + '">' +
+          '<div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background:var(--accent-bg);"><i class="' + f.icon + ' text-xs" style="color:var(--accent);"></i></div>' +
+          '<span class="text-xs uppercase tracking-wider w-20 flex-shrink-0" style="color:var(--t3);">' + f.label + '</span>' +
+          '<div class="flex-1 text-right cursor-pointer group" onclick="editAboutField(\'' + f.key + '\', this)">' +
+          '<span class="text-sm" style="color:' + valColor + ';">' + display + '</span></div></div>';
+      }).join('');
+      var avatarUrl = state.about[avatarKey];
+      if (avatarUrl) { document.getElementById('avatar-display').innerHTML = '<img src="' + avatarUrl + '" class="w-full h-full object-cover">'; }
+      else { document.getElementById('avatar-display').innerHTML = '<i class="fa-regular fa-user"></i>'; }
+    }
+
+    function editAboutField(key, el) {
+      requireAuth(function() {
+        var v = state.about[key] || '';
+        var input = document.createElement('input'); input.type = 'text'; input.value = v;
+        input.style.cssText = 'width:100%;text-align:right;font-size:14px;background:var(--input-bg);color:var(--t1);border:1px solid var(--border);border-radius:8px;padding:6px 12px;';
+        input.onblur = function() { state.about[key] = input.value; saveState(); renderAbout(); updateSocialProfile(); };
+        input.onkeydown = function(e) { if (e.key === 'Enter') input.blur(); };
+        el.innerHTML = ''; el.appendChild(input); input.focus();
+      });
+    }
+
+    function handleAvatarUpload(e) {
+      var file = e.target.files[0]; if (!file) return;
+      requireAuth(async function() {
+        try { showToast('上传中...', 'info');
+          var url = await uploadImageToStorage(file, 'avatars');
+          var key = currentTheme === 'dark' ? 'avatar_dark' : 'avatar_light';
+          state.about[key] = url; saveState(); renderAbout(); updateSocialProfile();
+        } catch(err) { showToast('上传失败', 'error'); }
+      }); e.target.value = '';
+    }
+
+    /* ═══════════ PROJECTS ═══════════ */
+    function renderProjects() {
+      var c = document.getElementById('projects-container');
+      if (!state.projects || state.projects.length === 0) { c.innerHTML = '<div class="text-center py-16"><p class="text-sm" style="color:var(--t4);">还没有项目，点击右上角 + 添加</p></div>'; return; }
+      c.innerHTML = state.projects.map(function(p) {
+        return '<a href="' + (p.link || '#') + '" ' + (p.link ? 'target="_blank" rel="noopener"' : '') + ' class="glass rounded-2xl overflow-hidden shadow-lg block" style="text-decoration:none;transition:transform 0.25s;" onmouseover="this.style.transform=\'scale(1.01)\'" onmouseout="this.style.transform=\'scale(1)\'">' +
+          (p.cover ? '<div class="h-44 overflow-hidden"><img src="' + p.cover + '" class="w-full h-full object-cover"></div>' : '') +
+          '<div class="p-5"><h3 class="font-semibold text-sm mb-1" style="color:var(--t1);">' + escapeHtml(p.name) + '</h3><p class="text-xs mb-3" style="color:var(--t3);">' + escapeHtml(p.desc || '') + '</p>' +
+          '<div class="flex flex-wrap gap-1.5">' + (p.tags || []).map(function(t) { return '<span class="text-[10px] px-2.5 py-1 rounded-full" style="background:var(--accent-bg);color:var(--accent);">' + escapeHtml(t) + '</span>'; }).join('') + '</div></div></a>';
+      }).join('');
+    }
+
+    function openProjectModal() { requireAuth(function() { document.getElementById('project-modal').classList.remove('hidden'); }); }
+    function closeProjectModal() { document.getElementById('project-modal').classList.add('hidden'); ['proj-name','proj-link','proj-desc','proj-tags'].forEach(function(id) { document.getElementById(id).value = ''; }); removeProjCover(); }
+
+    function handleProjCoverUpload(e) {
+      var file = e.target.files[0]; if (!file) return; tempProjCoverFile = file;
+      var reader = new FileReader(); reader.onload = function(ev) { tempProjCover = ev.target.result; document.getElementById('proj-preview-img').src = tempProjCover; document.getElementById('proj-cover-preview').classList.remove('hidden'); }; reader.readAsDataURL(file);
+    }
+    function removeProjCover() { tempProjCover = ''; tempProjCoverFile = null; document.getElementById('proj-cover-preview').classList.add('hidden'); }
+
+    async function publishProject() {
+      var name = document.getElementById('proj-name').value.trim(); if (!name) return;
+      try { var coverUrl = '';
+        if (tempProjCoverFile) { showToast('上传封面中...', 'info'); coverUrl = await uploadImageToStorage(tempProjCoverFile, 'projects'); }
+        state.projects.unshift({ id: Date.now(), name: name, link: document.getElementById('proj-link').value.trim(), desc: document.getElementById('proj-desc').value.trim(), tags: document.getElementById('proj-tags').value.split(/[,，]/).map(function(s) { return s.trim(); }).filter(Boolean), cover: coverUrl });
+        saveState(); closeProjectModal(); renderProjects();
+      } catch(err) { showToast('发布失败', 'error'); }
+    }
+
+    /* ═══════════ SOCIAL ═══════════ */
+    function renderSocial() { renderCategoryBar(); renderPosts(); }
+
+    function renderCategoryBar() {
+      var c = document.getElementById('post-categories');
+      var h = '<button onclick="filterPosts(\'All\')" class="flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap t-all" style="' + (currentFilter === 'All' ? 'background:var(--accent);color:var(--bg);' : 'background:var(--card-solid);color:var(--t3);border:1px solid var(--border);') + '">All</button>';
+      state.postCategories.forEach(function(cat, i) {
+        h += '<div class="flex-shrink-0 flex items-center gap-1 group"><button onclick="filterPosts(\'' + cat + '\')" class="px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap t-all" style="' + (currentFilter === cat ? 'background:var(--accent);color:var(--bg);' : 'background:var(--card-solid);color:var(--t3);border:1px solid var(--border);') + '">' + escapeHtml(cat) + '</button>';
+        if (isAdmin) {
+          h += '<button onclick="renameCategory(' + i + ')" class="w-5 h-5 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100" style="transition:opacity 0.2s;background:var(--accent-bg);color:var(--accent);font-size:9px;"><i class="fa-solid fa-pen"></i></button>';
+          h += '<button onclick="removeCategory(' + i + ')" class="w-5 h-5 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100" style="transition:opacity 0.2s;color:var(--danger);font-size:9px;"><i class="fa-solid fa-xmark"></i></button>';
+        }
+        h += '</div>';
+      });
+      if (isAdmin) { h += '<button onclick="addCategory()" class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center t-all" style="background:var(--card-solid);border:1px solid var(--border);color:var(--t3);font-size:12px;"><i class="fa-solid fa-plus"></i></button>'; }
+      c.innerHTML = h;
+    }
+
+    function filterPosts(cat) { currentFilter = cat; renderCategoryBar(); renderPosts(); }
+
+    function getPostImages(post) {
+      if (post.images && post.images.length > 0) return post.images;
+      if (post.image) return [post.image];
+      return [];
+    }
+
+    function renderPostImages(images) {
+      if (!images || images.length === 0) return '';
+      var cls = images.length === 1 ? 'g1' : (images.length === 2 ? 'g2' : 'g3');
+      return '<div class="post-imgs ' + cls + '">' + images.map(function(u) { return '<img src="' + u + '">'; }).join('') + '</div>';
+    }
+
+    function renderPosts() {
+      var feed = document.getElementById('posts-feed');
+      var filtered = currentFilter === 'All' ? state.posts.slice() : state.posts.filter(function(p) { return p.category === currentFilter; });
+      if (filtered.length === 0) { feed.innerHTML = '<div class="text-center py-16"><i class="fa-regular fa-comment-dots text-3xl mb-3" style="color:var(--t4);display:block;"></i><p class="text-sm" style="color:var(--t4);">还没有帖子</p><p class="text-xs mt-1" style="color:var(--t4);">点击 + 分享你的想法</p></div>'; return; }
+
+      filtered.reverse();
+      var pinned = filtered.filter(function(p) { return p.pinned; });
+      var unpinned = filtered.filter(function(p) { return !p.pinned; });
+      filtered = pinned.concat(unpinned);
+
+      var avatarKey = currentTheme === 'dark' ? 'avatar_dark' : 'avatar_light';
+      var avatarUrl = state.about[avatarKey];
+      var avatarHtml = avatarUrl ? '<img src="' + avatarUrl + '" class="w-full h-full object-cover">' : '<i class="fa-regular fa-user"></i>';
+
+      feed.innerHTML = filtered.map(function(post) {
+        var images = getPostImages(post);
+        var pinBadge = post.pinned ? ' <span class="pin-badge"><i class="fa-solid fa-thumbtack" style="font-size:8px;"></i> 置顶</span>' : '';
+        var menuHtml = isAdmin ? '<div class="post-menu-wrap">' +
+          '<button class="post-menu-btn w-7 h-7 rounded-full flex items-center justify-center" style="color:var(--t3);background:transparent;border:none;cursor:pointer;" onclick="event.stopPropagation();togglePostMenu(' + post.id + ')"><i class="fa-solid fa-ellipsis text-xs"></i></button>' +
+          '<div class="post-menu-drop hidden glass rounded-xl py-1 shadow-lg" id="menu-' + post.id + '" onclick="event.stopPropagation()">' +
+            '<button onclick="togglePinPost(' + post.id + ')" class="w-full text-left px-4 py-2.5 text-xs flex items-center gap-2.5 t-all" style="color:var(--t2);background:transparent;border:none;cursor:pointer;"><i class="fa-solid fa-thumbtack w-4 text-center" style="color:var(--accent);"></i>' + (post.pinned ? '取消置顶' : '置顶帖子') + '</button>' +
+            '<button onclick="editPost(' + post.id + ')" class="w-full text-left px-4 py-2.5 text-xs flex items-center gap-2.5 t-all" style="color:var(--t2);background:transparent;border:none;cursor:pointer;"><i class="fa-solid fa-pen w-4 text-center" style="color:var(--accent);"></i>重新编辑</button>' +
+            '<button onclick="deletePost(' + post.id + ')" class="w-full text-left px-4 py-2.5 text-xs flex items-center gap-2.5 t-all" style="color:var(--danger);background:transparent;border:none;cursor:pointer;"><i class="fa-solid fa-trash w-4 text-center"></i>删除帖子</button>' +
+          '</div></div>' : '';
+
+        return '<div class="glass rounded-2xl p-5 shadow-lg post-card">' +
+          '<div class="flex items-center gap-3 mb-3">' +
+            '<div class="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center text-xs flex-shrink-0" style="background:var(--bg4);color:var(--t4);">' + avatarHtml + '</div>' +
+            '<div><span class="text-sm font-semibold" style="color:var(--t1);">' + escapeHtml(state.about.nickname || 'Spiritflow') + '</span><span class="text-xs ml-2" style="color:var(--t3);">' + escapeHtml(post.category) + '</span>' + pinBadge + '</div>' +
+            '<span class="text-xs ml-auto" style="color:var(--t4);">' + post.time + '</span>' + menuHtml +
+          '</div>' +
+          '<p class="text-sm leading-relaxed whitespace-pre-wrap" style="color:var(--t2);">' + escapeHtml(post.text) + '</p>' +
+          renderPostImages(images) +
+        '</div>';
+      }).join('');
+    }
+
+    /* close menus on outside click */
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.post-menu-wrap')) {
+        document.querySelectorAll('.post-menu-drop').forEach(function(m) { m.classList.add('hidden'); });
+      }
+    });
+
+    function closeAllPostMenus() { document.querySelectorAll('.post-menu-drop').forEach(function(m) { m.classList.add('hidden'); }); }
+    function togglePostMenu(id) { var m = document.getElementById('menu-' + id); if (m) m.classList.toggle('hidden'); }
+
+    function togglePinPost(id) {
+      requireAuth(function() {
+        closeAllPostMenus();
+        var post = state.posts.find(function(p) { return p.id === id; });
+        if (post) { post.pinned = !post.pinned; saveState(); renderPosts(); showToast(post.pinned ? '已置顶' : '已取消置顶', 'success'); }
+      });
+    }
+
+    function deletePost(id) {
+      closeAllPostMenus();
+      deletingPostId = id;
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+    function closeDeleteModal() { document.getElementById('delete-modal').classList.add('hidden'); deletingPostId = null; }
+    function confirmDeletePost() {
+      if (deletingPostId === null) return;
+      state.posts = state.posts.filter(function(p) { return p.id !== deletingPostId; });
+      saveState(); closeDeleteModal(); renderPosts(); showToast('已删除', 'success');
+    }
+
+    function editPost(id) {
+      closeAllPostMenus();
+      var post = state.posts.find(function(p) { return p.id === id; });
+      if (!post) return;
+      requireAuth(function() {
+        editingPostId = id;
+        document.getElementById('post-modal').classList.remove('hidden');
+        document.getElementById('post-modal-title').textContent = 'Edit Post';
+        document.getElementById('post-submit-btn').textContent = 'Update';
+        document.getElementById('post-text').value = post.text;
+        document.getElementById('post-category').innerHTML = state.postCategories.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+        document.getElementById('post-category').value = post.category;
+        tempPostExistingImages = getPostImages(post).slice();
+        tempPostImageFiles = [];
+        renderPostImagePreview();
+      });
+    }
+
+    function addCategory() { requireAuth(function() { var n = prompt('新标签名称：'); if (n && n.trim()) { state.postCategories.push(n.trim()); saveState(); renderCategoryBar(); } }); }
+    function renameCategory(i) { requireAuth(function() { var n = prompt('重命名标签：', state.postCategories[i]); if (n !== null && n.trim()) { var old = state.postCategories[i]; state.postCategories[i] = n.trim(); state.posts.forEach(function(p) { if (p.category === old) p.category = n.trim(); }); saveState(); renderSocial(); } }); }
+    function removeCategory(i) { requireAuth(function() { if (state.postCategories.length <= 1) return; var rm = state.postCategories.splice(i, 1)[0]; state.posts = state.posts.filter(function(p) { return p.category !== rm; }); if (currentFilter === rm) currentFilter = 'All'; saveState(); renderSocial(); }); }
+
+    /* ═══ Post Modal (multi-image + edit) ═══ */
+    function openPostModal() {
+      requireAuth(function() {
+        editingPostId = null;
+        document.getElementById('post-modal').classList.remove('hidden');
+        document.getElementById('post-modal-title').textContent = 'New Post';
+        document.getElementById('post-submit-btn').textContent = 'Post';
+        document.getElementById('post-text').value = '';
+        document.getElementById('post-category').innerHTML = state.postCategories.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+        tempPostExistingImages = []; tempPostImageFiles = [];
+        renderPostImagePreview();
+      });
+    }
+
+    function closePostModal() {
+      document.getElementById('post-modal').classList.add('hidden');
+      document.getElementById('post-text').value = '';
+      tempPostExistingImages = []; tempPostImageFiles = [];
+      editingPostId = null; renderPostImagePreview();
+    }
+
+    function handlePostImageUpload(e) {
+      var files = Array.from(e.target.files); if (!files.length) return;
+      var remaining = 9 - tempPostExistingImages.length - tempPostImageFiles.length;
+      if (remaining <= 0) { showToast('最多 9 张图片', 'error'); return; }
+      files = files.slice(0, remaining);
+      files.forEach(function(file) {
+        var reader = new FileReader();
+        reader.onload = function(ev) { tempPostImageFiles.push({ file: file, preview: ev.target.result }); renderPostImagePreview(); };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    }
+
+    function removeExistingImage(i) { tempPostExistingImages.splice(i, 1); renderPostImagePreview(); }
+    function removeNewImage(i) { tempPostImageFiles.splice(i, 1); renderPostImagePreview(); }
+
+    function renderPostImagePreview() {
+      var c = document.getElementById('post-images-preview');
+      var total = tempPostExistingImages.length + tempPostImageFiles.length;
+      document.getElementById('post-img-counter').textContent = total + '/9';
+      if (total === 0) { c.classList.add('hidden'); return; }
+      c.classList.remove('hidden');
+      var h = '';
+      tempPostExistingImages.forEach(function(url, i) {
+        h += '<div class="thumb"><img src="' + url + '"><button onclick="event.stopPropagation();removeExistingImage(' + i + ')" class="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-white text-xs" style="background:rgba(0,0,0,0.6);border:none;cursor:pointer;">×</button></div>';
+      });
+      tempPostImageFiles.forEach(function(item, i) {
+        h += '<div class="thumb"><img src="' + item.preview + '"><button onclick="event.stopPropagation();removeNewImage(' + i + ')" class="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center text-white text-xs" style="background:rgba(0,0,0,0.6);border:none;cursor:pointer;">×</button></div>';
+      });
+      c.innerHTML = h;
+    }
+
+    async function publishPost() {
+      var text = document.getElementById('post-text').value.trim();
+      var hasImages = tempPostExistingImages.length > 0 || tempPostImageFiles.length > 0;
+      if (!text && !hasImages) return;
+      try {
+        showToast('保存中...', 'info');
+        var newUrls = [];
+        for (var i = 0; i < tempPostImageFiles.length; i++) {
+          var url = await uploadImageToStorage(tempPostImageFiles[i].file, 'posts');
+          newUrls.push(url);
+        }
+        var allImages = tempPostExistingImages.concat(newUrls);
+        var now = new Date();
+        var timeStr = (now.getMonth() + 1) + '/' + now.getDate() + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+        if (editingPostId) {
+          var post = state.posts.find(function(p) { return p.id === editingPostId; });
+          if (post) { post.text = text; post.images = allImages; post.image = ''; post.category = document.getElementById('post-category').value; post.time = timeStr; }
+        } else {
+          state.posts.push({ id: Date.now(), text: text, images: allImages, category: document.getElementById('post-category').value, time: timeStr, pinned: false });
+        }
+        saveState(); closePostModal(); renderPosts();
+      } catch(err) { console.error(err); showToast('保存失败', 'error'); }
+    }
+
+    function updateSocialProfile() {
+      document.getElementById('social-name').textContent = state.about.nickname || 'Spiritflow';
+      var avatarEl = document.getElementById('social-avatar');
+      var avatarKey = currentTheme === 'dark' ? 'avatar_dark' : 'avatar_light';
+      var url = state.about[avatarKey];
+      avatarEl.innerHTML = url ? '<img src="' + url + '" class="w-full h-full object-cover">' : '<i class="fa-regular fa-user text-lg"></i>';
+      document.getElementById('social-bio').textContent = state.about.tagline || '';
+    }
+
+    /* ═══════════ FOCUS ═══════════ */
+    function renderFocus() {
+      renderFocusList('focus-list', state.focusItems, 'focus', 'var(--accent)');
+      renderFocusList('ongoing-list', state.ongoingItems, 'ongoing', '#4ade80');
+    }
+    function renderFocusList(containerId, items, type, dotColor) {
+      var c = document.getElementById(containerId);
+      if (!items || items.length === 0) { c.innerHTML = '<div class="px-5 py-6 text-center text-xs" style="color:var(--t4);">暂无内容</div>'; return; }
+      c.innerHTML = items.map(function(item, i) {
+        return '<div class="flex items-center gap-3 px-5 py-3.5 group" style="border-bottom:1px solid var(--border);"><span class="w-2 h-2 rounded-full flex-shrink-0" style="background:' + dotColor + ';"></span><span class="flex-1 text-sm" style="color:var(--t2);">' + escapeHtml(item) + '</span>' +
+          (isAdmin ? '<button onclick="removeFocusItem(\'' + type + '\',' + i + ')" class="opacity-0 group-hover:opacity-100 text-xs" style="transition:opacity 0.2s;color:var(--t4);background:transparent;border:none;cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>' : '') + '</div>';
+      }).join('');
+    }
+    function addFocusItem(type) {
+      requireAuth(function() {
+        focusModalType = type;
+        document.getElementById('focus-modal-title').textContent = type === 'focus' ? '添加关注' : '添加进行中';
+        document.getElementById('focus-item-input').value = '';
+        document.getElementById('focus-modal').classList.remove('hidden');
+        setTimeout(function() { document.getElementById('focus-item-input').focus(); }, 100);
+      });
+    }
+    function closeFocusModal() { document.getElementById('focus-modal').classList.add('hidden'); }
+    function saveFocusItem() {
+      var v = document.getElementById('focus-item-input').value.trim(); if (!v) return;
+      var key = focusModalType === 'focus' ? 'focusItems' : 'ongoingItems';
+      if (!state[key]) state[key] = [];
+      state[key].push(v); saveState(); closeFocusModal(); renderFocus();
+    }
+    function removeFocusItem(type, i) {
+      requireAuth(function() {
+        var key = type === 'focus' ? 'focusItems' : 'ongoingItems';
+        state[key].splice(i, 1); saveState(); renderFocus();
+      });
+    }
+
+    /* ═══════════ TOOLKIT ═══════════ */
+    function renderToolkit() {
+      var c = document.getElementById('toolkit-container');
+      c.innerHTML = Object.keys(state.toolkitSections).map(function(title) {
+        var sec = state.toolkitSections[title];
+        return '<div class="glass rounded-2xl p-5 shadow-lg"><div class="flex items-center gap-2.5 mb-3"><div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--accent-bg);"><i class="' + sec.icon + ' text-xs" style="color:var(--accent);"></i></div><h3 class="font-semibold text-sm" style="color:var(--t1);">' + escapeHtml(title) + '</h3></div><div class="space-y-2">' +
+          sec.items.map(function(item) {
+            var parts = item.split(' — ');
+            return '<div class="flex items-start gap-2.5 py-1.5"><span class="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style="background:var(--accent);opacity:0.5;"></span><div><span class="text-sm font-medium" style="color:var(--t1);">' + parts[0] + '</span>' + (parts.length > 1 ? '<span class="text-sm" style="color:var(--t3);"> — ' + parts.slice(1).join(' — ') + '</span>' : '') + '</div></div>';
+          }).join('') + '</div></div>';
+      }).join('');
+    }
+
+    /* ═══════════ BACKGROUND & COVER ═══════════ */
+    function handleBgUpload(e) {
+      var file = e.target.files[0]; if (!file) return;
+      requireAuth(async function() {
+        try { showToast('上传壁纸中...', 'info');
+          var url = await uploadImageToStorage(file, 'backgrounds');
+          var key = currentTheme === 'dark' ? 'backgroundImage_dark' : 'backgroundImage_light';
+          state[key] = url; saveState(); applyBackground();
+        } catch(err) { showToast('上传失败', 'error'); }
+      }); e.target.value = '';
+    }
+
+    function handleCoverUpload(e) {
+      var file = e.target.files[0]; if (!file) return;
+      requireAuth(async function() {
+        try { showToast('上传封面中...', 'info');
+          var url = await uploadImageToStorage(file, 'covers');
+          var key = currentTheme === 'dark' ? 'coverImage_dark' : 'coverImage_light';
+          state[key] = url; saveState(); applyCover();
+        } catch(err) { showToast('上传失败', 'error'); }
+      }); e.target.value = '';
+    }
+
+    function applyBackground() {
+      var bgLayer = document.getElementById('bg-layer');
+      var overlay = document.getElementById('bg-overlay');
+      var key = currentTheme === 'dark' ? 'backgroundImage_dark' : 'backgroundImage_light';
+      var img = state[key];
+      if (img) { bgLayer.style.backgroundImage = 'url(' + img + ')'; overlay.style.background = 'var(--overlay)'; }
+      else { bgLayer.style.backgroundImage = 'none'; overlay.style.background = 'transparent'; }
+    }
+
+    function applyCover() {
+      var el = document.getElementById('social-cover');
+      var key = currentTheme === 'dark' ? 'coverImage_dark' : 'coverImage_light';
+      el.style.backgroundImage = state[key] ? 'url(' + state[key] + ')' : 'none';
+    }
+
+    /* ═══════════ MIGRATION ═══════════ */
+    function migrateState() {
+      var changed = false;
+      if (state.about.avatar && !state.about.avatar_dark) { state.about.avatar_dark = state.about.avatar; delete state.about.avatar; changed = true; }
+      if (state.backgroundImage !== undefined && state.backgroundImage && !state.backgroundImage_dark) { state.backgroundImage_dark = state.backgroundImage; delete state.backgroundImage; changed = true; }
+      if (state.coverImage !== undefined && state.coverImage && !state.coverImage_dark) { state.coverImage_dark = state.coverImage; delete state.coverImage; changed = true; }
+      state.posts.forEach(function(p) {
+        if (!p.images && p.image) { p.images = [p.image]; changed = true; }
+        if (p.pinned === undefined) { p.pinned = false; changed = true; }
+      });
+      if (changed && isAdmin) saveToCloud();
+    }
+
+    /* ═══════════ INIT ═══════════ */
+    async function init() {
+      restoreSession();
+      state = structuredClone(DEFAULT_STATE);
+      await loadFromCloud();
+      migrateState();
+
+      // Restore theme preference
+      var savedTheme = isAdmin ? (state.currentTheme || 'dark') : (sessionStorage.getItem('sf_theme') || state.currentTheme || 'dark');
+      currentTheme = savedTheme;
+      document.body.setAttribute('data-theme', currentTheme);
+      updateThemeIcon();
+
+      renderAbout(); renderProjects(); renderSocial(); renderFocus(); renderToolkit();
+      applyBackground(); applyCover(); updateSocialProfile();
+      switchTab('about');
+    }
+    init();
+  </script>
+</body>
+</html>
